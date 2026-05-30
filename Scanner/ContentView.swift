@@ -10,37 +10,34 @@ import CodeScanner
 import AlertToast
 
 struct ContentView: View {
-    // 变量声明
-    @State var bc:String = ""
-    @State var scanSuccess:Bool = false
-    @State var checkResult:Bool = false
-    @State var presentUsage:Bool = false
-    @State var stopScanner:Bool = false
-    
+    @State var bc: String = ""
+    @State var scanSuccess: Bool = false
+    @State var stopScanner: Bool = false
+
     @ObservedObject var serverModel: ServerModel
-//    @StateObject public var socketIOManager = SocketIOManager()
-    
+
     @State private var showErrorAlert: Bool = false
     @State private var showSuccessAlert: Bool = false
     @State private var errorString: String = ""
     @State private var successString: String = ""
-    
-    
-    // View结构
+
     var body: some View {
-        NavigationView{
-            VStack{
-                // 扫描界面上栏
-                HStack{
+        NavigationView {
+            VStack {
+                HStack {
                     Spacer()
-                    
-                    Text("开始扫描")
+                    VStack {
+                        Text("Scanner")
+                            .font(.title)
+                            .fontWeight(.bold)
+                        Text("To connect to the websocket server, scan the qr-code provided by the scanner-server.")
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
                     Spacer()
                 }
                 .padding(.top, 15)
-                .padding(.leading, 10)
-                .padding(.trailing, 10)
-                
+                .padding(.horizontal, 10)
+
                 if #available(iOS 15.0, *) {
                     TextField("键入条码", text: $bc)
                         .textFieldStyle(.roundedBorder)
@@ -49,30 +46,24 @@ struct ContentView: View {
                             scanSuccess = true
                         }
                 }
-                
-                // 初始化扫描仪View
-                if(!stopScanner){
+
+                if !stopScanner {
                     CodeScannerView(codeTypes: [.code128, .qr], scanMode: .oncePerCode, showViewfinder: true) { response in
                         switch response {
                         case .success(let result):
-                            // 更新条码结果
                             print("Found code: \(result.string)")
-                            
-                            // check code type
-                            if(result.type == .qr && isWebSocketURL(result.string)){
+
+                            if result.type == .qr && isSocketIOURL(result.string) {
                                 serverModel.serverUrl = result.string
                                 print(serverModel.serverUrl)
                                 
-                                // start connection
                                 DispatchQueue.main.async {
                                     if let url = URL(string: serverModel.serverUrl) {
                                         SocketIOManager.shared.connect(url: url) { isConnected in
                                             if isConnected {
                                                 successString = "连接成功"
                                                 showSuccessAlert = true
-                                                
-                                                // send verification message
-                                                    SocketIOManager.shared.sendMessage(msgType: "message", message: "Hello from " + UIDevice.current.name)
+                                                SocketIOManager.shared.sendMessage(msgType: "message", message: "Hello from " + UIDevice.current.name)
                                             } else {
                                                 errorString = "连接失败"
                                                 showErrorAlert = true
@@ -83,32 +74,31 @@ struct ContentView: View {
                                     }
                                 }
                             }
-                            
-                            if(result.type == .code128){
+                            else if result.type == .code128 || result.type == .qr {
                                 scanSuccess = true
                                 stopScanner = true
                                 bc = result.string
                             }
-                            
+                            else{
+                                // do nothing
+                            }
+
                         case .failure(let error):
                             print(error.localizedDescription)
                         }
                     }
                     .edgesIgnoringSafeArea(.bottom)
                 }
-                
-                // 初始化条码显示区
-                HStack{
+
+                HStack {
                     Text(bc)
                         .font(.system(size: 30))
-                }.padding()
+                }
+                .padding()
             }
-            // 扫描条码打开分析界面
-            .sheet(isPresented: $scanSuccess){
-                // 打开AnalysisView，传入扫描的变量
+            .sheet(isPresented: $scanSuccess) {
                 AnalysisView(barcode: bc)
-                //关闭View的时候把扫描界面条码显示变量设为无条码，方便用户识别并开启下次扫描
-                    .onDisappear{
+                    .onDisappear {
                         bc = ""
                         stopScanner = false
                     }
@@ -120,11 +110,12 @@ struct ContentView: View {
                 AlertToast(displayMode: .alert, type: .systemImage("checkmark", Color.green), title: successString)
             }
             .padding(.top, 10)
-        }.navigationViewStyle(StackNavigationViewStyle())
+        }
+        .navigationViewStyle(StackNavigationViewStyle())
     }
-    
-    func isWebSocketURL(_ urlString: String) -> Bool {
-        let pattern = #"^wss?:\/\/[\w\-\.]+(:\d+)?(\/[^\s]*)?$"#
+
+    func isSocketIOURL(_ urlString: String) -> Bool {
+        let pattern = #"^https?:\/\/[\w\-\.]+(:\d+)?(\/[^\s]*)?$"#
         let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive)
         let range = NSRange(location: 0, length: urlString.utf16.count)
         return regex?.firstMatch(in: urlString, options: [], range: range) != nil

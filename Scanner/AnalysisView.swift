@@ -105,15 +105,27 @@ struct AnalysisView: View {
             showSuccessAlert = true
             
             // send both barcode info and image to server
-            let convImage = imageData?.base64EncodedString()
-            
-            
-            print(barcode)
-            //print(convImage!)
-            SocketIOManager.shared.sendMessage(msgType: "barcode", message: barcode)
-            SocketIOManager.shared.sendMessage(msgType: "image", message: convImage!) //TODO: figure out a way to send large images through socket io
-            
-            presentationMode.wrappedValue.dismiss()
+            if let convImage = imageData?.base64EncodedString() {
+                print(barcode)
+                //print(convImage!)
+                
+                // compress it more extremely to send over websocket
+                if let aggCompressImage = image?.jpegData(compressionQuality: 0.5) {
+                    SocketIOManager.shared.sendMessage(msgType: "barcode", message: barcode)
+                    SocketIOManager.shared.sendMessageWithAck(msgType: "image", message: convImage) {
+                        DispatchQueue.main.async {
+                            self.presentationMode.wrappedValue.dismiss()
+                        }
+                    }
+                }
+                
+            }
+            else{
+                print("image is not sent")
+                DispatchQueue.main.async{
+                    presentationMode.wrappedValue.dismiss()
+                }
+            }
         }
         else{
             print("save image error")
