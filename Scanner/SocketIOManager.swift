@@ -8,13 +8,18 @@
 import Foundation
 import SocketIO
 
+enum ConnectionStatus {
+    case disconnected, connecting, connected
+}
+
 class SocketIOManager: ObservableObject {
     static let shared = SocketIOManager()
-    
+
     @Published var manager: SocketManager?
     @Published var socket: SocketIOClient?
     @Published var connectionCompletion: ((Bool) -> Void)?
-    
+    @Published var connectionStatus: ConnectionStatus = .disconnected
+
     private init() {}
     
     func connect(url: URL, completion: @escaping (Bool) -> Void) {
@@ -32,6 +37,7 @@ class SocketIOManager: ObservableObject {
         socket?.on(clientEvent: .connect) { data, ack in
             print("socket connected")
             DispatchQueue.main.async {
+                self.connectionStatus = .connected
                 completion(true)
             }
         }
@@ -49,13 +55,18 @@ class SocketIOManager: ObservableObject {
         
         socket?.on(clientEvent: .disconnect) { data, ack in
             print("socket disconnected")
+            DispatchQueue.main.async { self.connectionStatus = .disconnected }
         }
-        
+
         socket?.on(clientEvent: .error) { data, ack in
             print("socket error: \(data)")
-            DispatchQueue.main.async{  completion(false) }
+            DispatchQueue.main.async {
+                self.connectionStatus = .disconnected
+                completion(false)
+            }
         }
-        
+
+        DispatchQueue.main.async { self.connectionStatus = .connecting }
         socket?.connect()
         self.connectionCompletion = completion
     }

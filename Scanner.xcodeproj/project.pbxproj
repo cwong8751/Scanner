@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA000001000000000000AA01 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000AA00 /* Localizable.xcstrings */; };
 		C3033E0B27DF4F7B0079D013 /* ScannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3033E0A27DF4F7B0079D013 /* ScannerApp.swift */; };
 		C3033E0D27DF4F7B0079D013 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3033E0C27DF4F7B0079D013 /* ContentView.swift */; };
 		C3033E0F27DF4F7D0079D013 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C3033E0E27DF4F7D0079D013 /* Assets.xcassets */; };
@@ -22,6 +23,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		AA000001000000000000AA00 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		C3033E0727DF4F7B0079D013 /* Scanner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Scanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C3033E0A27DF4F7B0079D013 /* ScannerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerApp.swift; sourceTree = "<group>"; };
 		C3033E0C27DF4F7B0079D013 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -78,6 +80,7 @@
 				C3E7F76427E09D1200F6B649 /* PhotoCaptureView.swift */,
 				C37031B52C2BAB9B00BA6F60 /* ServerModel.swift */,
 				C37031B72C2BABB100BA6F60 /* SocketIOManager.swift */,
+				AA000001000000000000AA00 /* Localizable.xcstrings */,
 			);
 			path = Scanner;
 			sourceTree = "<group>";
@@ -136,6 +139,7 @@
 			knownRegions = (
 				en,
 				Base,
+				"zh-Hans",
 			);
 			mainGroup = C3033DFE27DF4F7B0079D013;
 			packageReferences = (
@@ -159,6 +163,7 @@
 			files = (
 				C3033E1227DF4F7D0079D013 /* Preview Assets.xcassets in Resources */,
 				C3033E0F27DF4F7D0079D013 /* Assets.xcassets in Resources */,
+				AA000001000000000000AA01 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -311,7 +316,7 @@
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Scanner/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -339,7 +344,7 @@
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Scanner/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

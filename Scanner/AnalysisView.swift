@@ -10,23 +10,21 @@ import UIKit
 import AlertToast
 
 struct AnalysisView: View {
-    // 变量声明
     var barcode: String
-    @State var fileStatus: String = "正在寻找图片..."
+    @State var fileStatus: String = String(localized: "Searching for image...")
     @State var takePhoto: Bool = false
     @State private var showImagePicker: Bool = false
     @State private var image: UIImage? = nil
     @State private var showSuccessAlert = false
     @State private var imageAddress: UIImage? = nil
     @Environment(\.presentationMode) var presentationMode
-    
+
     var body: some View {
         NavigationView{
             VStack{
-                // 扫描的条码显示
                 Spacer()
                 Text(barcode)
-                    .navigationTitle("条码分析")
+                    .navigationTitle("Barcode Analysis")
                     .navigationBarTitleDisplayMode(.inline)
                     .font(.system(size: 40))
                     .onLoad{
@@ -34,83 +32,77 @@ struct AnalysisView: View {
                         let documentsURL = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
                         let folderContents = try? fileManager.contentsOfDirectory(atPath: documentsURL.path)
                         var fileFound = false
-                        
-                        
+
                         for i in folderContents ?? [] {
-                            //print("Folder contents: " + documentsURL.path + "/" + i)
                             if i.contains(barcode) {
                                 fileFound = true
-                                fileStatus = "有匹配图片"
+                                fileStatus = String(localized: "Image found")
                                 let fpath = documentsURL.path + "/" + i
                                 let fpathURL = URL(fileURLWithPath: fpath)
-                                
-                                do{
+
+                                do {
                                     let data = try Data(contentsOf: fpathURL)
                                     imageAddress = UIImage(data: data)
-                                }
-                                catch{
+                                } catch {
                                     print(error)
                                 }
                                 break
                             }
                         }
-                        
+
                         if !fileFound {
-                            fileStatus = "没有匹配图片"
+                            fileStatus = String(localized: "No image found")
                             takePhoto = true
                         }
                     }
-                
-                if(imageAddress != nil){
+
+                if imageAddress != nil {
                     Image(uiImage: imageAddress!)
                         .resizable()
                 }
-                
+
                 Text(fileStatus)
-                
+
                 Spacer()
-                
+
                 if takePhoto {
                     Button(action: {
                         self.showImagePicker = true
                     }) {
-                        Text("拍照")
-                            .font(.headline) // Custom font size
-                            .foregroundColor(.white) // Text color
-                            .padding() // Padding around the text
-                            .background(Color.blue) // Background color
-                            .cornerRadius(10) // Rounded corners
+                        Text("Take Photo")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .padding()
+                            .background(Color.blue)
+                            .cornerRadius(10)
                             .buttonStyle(DefaultButtonStyle())
                     }
-                    
+
                     Spacer()
                 }
-                
+
             }.sheet(isPresented: $showImagePicker) {
                 PhotoCaptureView(showImagePicker: $showImagePicker, image: $image)
                     .ignoresSafeArea(.all)
             }
-            .toast(isPresenting: $showSuccessAlert){
-                AlertToast(type: .regular, title: "照片保存成功")
+            .toast(isPresenting: $showSuccessAlert) {
+                AlertToast(type: .regular, title: String(localized: "Photo saved successfully"))
             }
-            .onChange(of: image) { img in saveImage()}
+            .onChange(of: image) { img in saveImage() }
         }.navigationViewStyle(StackNavigationViewStyle())
     }
-    
+
     func saveImage() {
         let imageData = image?.jpegData(compressionQuality: 0.7)
         let path = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(barcode + ".jpeg")
-        
+
         if (try? imageData?.write(to: path)) != nil {
             showSuccessAlert = true
-            
-            // send both barcode info and image to server
+
             if let convImage = imageData?.base64EncodedString() {
                 print(barcode)
-                //print(convImage!)
-                
-                // compress it more extremely to send over websocket
-                if let aggCompressImage = image?.jpegData(compressionQuality: 0.5) {
+
+                if let _ = image?.jpegData(compressionQuality: 0.5) {
                     SocketIOManager.shared.sendMessage(msgType: "barcode", message: barcode)
                     SocketIOManager.shared.sendMessageWithAck(msgType: "image", message: convImage) {
                         DispatchQueue.main.async {
@@ -118,36 +110,32 @@ struct AnalysisView: View {
                         }
                     }
                 }
-                
-            }
-            else{
+            } else {
                 print("image is not sent")
-                DispatchQueue.main.async{
+                DispatchQueue.main.async {
                     presentationMode.wrappedValue.dismiss()
                 }
             }
-        }
-        else{
+        } else {
             print("save image error")
         }
     }
 }
+
 struct AnalysisView_Previews: PreviewProvider {
-    static var barcode: String = "无条码"
-    
     static var previews: some View {
-        AnalysisView(barcode: barcode)
+        AnalysisView(barcode: "NO_BARCODE")
     }
 }
 
 struct ViewDidLoadModifier: ViewModifier {
     @State private var didLoad = false
     private let action: (() -> Void)?
-    
+
     init(perform action: (() -> Void)? = nil) {
         self.action = action
     }
-    
+
     func body(content: Content) -> some View {
         content.onAppear {
             if didLoad == false {
@@ -156,13 +144,10 @@ struct ViewDidLoadModifier: ViewModifier {
             }
         }
     }
-    
 }
 
 extension View {
-    
     func onLoad(perform action: (() -> Void)? = nil) -> some View {
         modifier(ViewDidLoadModifier(perform: action))
     }
-    
 }

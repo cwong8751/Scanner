@@ -15,6 +15,7 @@ struct ContentView: View {
     @State var stopScanner: Bool = false
 
     @ObservedObject var serverModel: ServerModel
+    @ObservedObject var socketManager = SocketIOManager.shared
 
     @State private var showErrorAlert: Bool = false
     @State private var showSuccessAlert: Bool = false
@@ -27,19 +28,26 @@ struct ContentView: View {
                 HStack {
                     Spacer()
                     VStack {
-                        Text("Scanner")
-                            .font(.title)
-                            .fontWeight(.bold)
+                        HStack(spacing: 8) {
+                            Text("Scanner")
+                                .font(.title)
+                                .fontWeight(.bold)
+                            Circle()
+                                .fill(socketManager.connectionStatus == .connected ? Color.green :
+                                      socketManager.connectionStatus == .connecting ? Color.yellow : Color.red)
+                                .frame(width: 12, height: 12)
+                        }
                         Text("To connect to the websocket server, scan the qr-code provided by the scanner-server.")
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
+
                     Spacer()
                 }
                 .padding(.top, 15)
                 .padding(.horizontal, 10)
 
                 if #available(iOS 15.0, *) {
-                    TextField("键入条码", text: $bc)
+                    TextField("Enter barcode", text: $bc)
                         .textFieldStyle(.roundedBorder)
                         .padding()
                         .onSubmit {
@@ -61,11 +69,11 @@ struct ContentView: View {
                                     if let url = URL(string: serverModel.serverUrl) {
                                         SocketIOManager.shared.connect(url: url) { isConnected in
                                             if isConnected {
-                                                successString = "连接成功"
+                                                successString = String(localized: "Connection successful")
                                                 showSuccessAlert = true
                                                 SocketIOManager.shared.sendMessage(msgType: "message", message: "Hello from " + UIDevice.current.name)
                                             } else {
-                                                errorString = "连接失败"
+                                                errorString = String(localized: "Connection failed")
                                                 showErrorAlert = true
                                             }
                                         }
