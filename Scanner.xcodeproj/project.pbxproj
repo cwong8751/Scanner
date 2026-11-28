@@ -8,22 +8,27 @@
 
 /* Begin PBXBuildFile section */
 		AA000001000000000000AA01 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000AA00 /* Localizable.xcstrings */; };
+		AA000001000000000000AA11 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000AA10 /* InfoPlist.xcstrings */; };
 		C3033E0B27DF4F7B0079D013 /* ScannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3033E0A27DF4F7B0079D013 /* ScannerApp.swift */; };
 		C3033E0D27DF4F7B0079D013 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3033E0C27DF4F7B0079D013 /* ContentView.swift */; };
 		C3033E0F27DF4F7D0079D013 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C3033E0E27DF4F7D0079D013 /* Assets.xcassets */; };
 		C3033E1227DF4F7D0079D013 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C3033E1127DF4F7D0079D013 /* Preview Assets.xcassets */; };
-		C3033E1B27DF67A00079D013 /* CodeScanner in Frameworks */ = {isa = PBXBuildFile; productRef = C3033E1A27DF67A00079D013 /* CodeScanner */; };
 		C3033E1D27DF688A0079D013 /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3033E1C27DF688A0079D013 /* AnalysisView.swift */; };
 		C317E12527E09EAB00A22663 /* ImagePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = C317E12427E09EAB00A22663 /* ImagePicker.swift */; };
 		C37031B42C2BA8CE00BA6F60 /* SocketIO in Frameworks */ = {isa = PBXBuildFile; productRef = C37031B32C2BA8CE00BA6F60 /* SocketIO */; };
 		C37031B62C2BAB9B00BA6F60 /* ServerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37031B52C2BAB9B00BA6F60 /* ServerModel.swift */; };
 		C37031B82C2BABB100BA6F60 /* SocketIOManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37031B72C2BABB100BA6F60 /* SocketIOManager.swift */; };
+		C37031C12C2BAB9B00BA6F60 /* FileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37031C02C2BAB9B00BA6F60 /* FileView.swift */; };
+		C37031C32C2BAB9B00BA6F60 /* SpeechManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37031C22C2BAB9B00BA6F60 /* SpeechManager.swift */; };
+		C37031C52C2BAB9B00BA6F60 /* CameraScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37031C42C2BAB9B00BA6F60 /* CameraScannerView.swift */; };
+		C37031D12C2BAB9B00BA6F60 /* ModifyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37031D02C2BAB9B00BA6F60 /* ModifyView.swift */; };
 		C3E7F76527E09D1200F6B649 /* PhotoCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3E7F76427E09D1200F6B649 /* PhotoCaptureView.swift */; };
 		D1FBB79929120DEE001856E0 /* AlertToast in Frameworks */ = {isa = PBXBuildFile; productRef = D1FBB79829120DEE001856E0 /* AlertToast */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		AA000001000000000000AA00 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		AA000001000000000000AA10 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		C3033E0727DF4F7B0079D013 /* Scanner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Scanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C3033E0A27DF4F7B0079D013 /* ScannerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerApp.swift; sourceTree = "<group>"; };
 		C3033E0C27DF4F7B0079D013 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -34,6 +39,10 @@
 		C317E12427E09EAB00A22663 /* ImagePicker.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ImagePicker.swift; sourceTree = "<group>"; };
 		C37031B52C2BAB9B00BA6F60 /* ServerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerModel.swift; sourceTree = "<group>"; };
 		C37031B72C2BABB100BA6F60 /* SocketIOManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocketIOManager.swift; sourceTree = "<group>"; };
+		C37031C02C2BAB9B00BA6F60 /* FileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileView.swift; sourceTree = "<group>"; };
+		C37031C22C2BAB9B00BA6F60 /* SpeechManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechManager.swift; sourceTree = "<group>"; };
+		C37031C42C2BAB9B00BA6F60 /* CameraScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraScannerView.swift; sourceTree = "<group>"; };
+		C37031D02C2BAB9B00BA6F60 /* ModifyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModifyView.swift; sourceTree = "<group>"; };
 		C3E7F76427E09D1200F6B649 /* PhotoCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoCaptureView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -42,7 +51,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C3033E1B27DF67A00079D013 /* CodeScanner in Frameworks */,
 				D1FBB79929120DEE001856E0 /* AlertToast in Frameworks */,
 				C37031B42C2BA8CE00BA6F60 /* SocketIO in Frameworks */,
 			);
@@ -79,8 +87,13 @@
 				C317E12427E09EAB00A22663 /* ImagePicker.swift */,
 				C3E7F76427E09D1200F6B649 /* PhotoCaptureView.swift */,
 				C37031B52C2BAB9B00BA6F60 /* ServerModel.swift */,
+				C37031C02C2BAB9B00BA6F60 /* FileView.swift */,
+				C37031D02C2BAB9B00BA6F60 /* ModifyView.swift */,
+				C37031C22C2BAB9B00BA6F60 /* SpeechManager.swift */,
+				C37031C42C2BAB9B00BA6F60 /* CameraScannerView.swift */,
 				C37031B72C2BABB100BA6F60 /* SocketIOManager.swift */,
 				AA000001000000000000AA00 /* Localizable.xcstrings */,
+				AA000001000000000000AA10 /* InfoPlist.xcstrings */,
 			);
 			path = Scanner;
 			sourceTree = "<group>";
@@ -110,7 +123,6 @@
 			);
 			name = Scanner;
 			packageProductDependencies = (
-				C3033E1A27DF67A00079D013 /* CodeScanner */,
 				D1FBB79829120DEE001856E0 /* AlertToast */,
 				C37031B32C2BA8CE00BA6F60 /* SocketIO */,
 			);
@@ -143,7 +155,6 @@
 			);
 			mainGroup = C3033DFE27DF4F7B0079D013;
 			packageReferences = (
-				C3033E1927DF67A00079D013 /* XCRemoteSwiftPackageReference "CodeScanner" */,
 				D1FBB79729120DEE001856E0 /* XCRemoteSwiftPackageReference "AlertToast" */,
 				C37031B22C2BA8CE00BA6F60 /* XCRemoteSwiftPackageReference "socket" */,
 			);
@@ -164,6 +175,7 @@
 				C3033E1227DF4F7D0079D013 /* Preview Assets.xcassets in Resources */,
 				C3033E0F27DF4F7D0079D013 /* Assets.xcassets in Resources */,
 				AA000001000000000000AA01 /* Localizable.xcstrings in Resources */,
+				AA000001000000000000AA11 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -175,6 +187,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				C37031B62C2BAB9B00BA6F60 /* ServerModel.swift in Sources */,
+				C37031C12C2BAB9B00BA6F60 /* FileView.swift in Sources */,
+				C37031D12C2BAB9B00BA6F60 /* ModifyView.swift in Sources */,
+				C37031C32C2BAB9B00BA6F60 /* SpeechManager.swift in Sources */,
+				C37031C52C2BAB9B00BA6F60 /* CameraScannerView.swift in Sources */,
 				C3033E0D27DF4F7B0079D013 /* ContentView.swift in Sources */,
 				C3033E1D27DF688A0079D013 /* AnalysisView.swift in Sources */,
 				C37031B82C2BABB100BA6F60 /* SocketIOManager.swift in Sources */,
@@ -315,13 +331,14 @@
 				DEVELOPMENT_TEAM = D3U2YKYBAK;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Scanner/Info.plist;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_CFBundleDisplayName = Scanner;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wqis.Scanner;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -329,7 +346,7 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -343,13 +360,14 @@
 				DEVELOPMENT_TEAM = D3U2YKYBAK;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Scanner/Info.plist;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_CFBundleDisplayName = Scanner;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wqis.Scanner;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -357,7 +375,7 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -385,14 +403,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		C3033E1927DF67A00079D013 /* XCRemoteSwiftPackageReference "CodeScanner" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/twostraws/CodeScanner";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.0.0;
-			};
-		};
 		C37031B22C2BA8CE00BA6F60 /* XCRemoteSwiftPackageReference "socket" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/socketio/socket.io-client-swift";
@@ -412,11 +422,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		C3033E1A27DF67A00079D013 /* CodeScanner */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C3033E1927DF67A00079D013 /* XCRemoteSwiftPackageReference "CodeScanner" */;
-			productName = CodeScanner;
-		};
 		C37031B32C2BA8CE00BA6F60 /* SocketIO */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C37031B22C2BA8CE00BA6F60 /* XCRemoteSwiftPackageReference "socket" */;

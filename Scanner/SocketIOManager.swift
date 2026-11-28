@@ -20,9 +20,33 @@ class SocketIOManager: ObservableObject {
     @Published var connectionCompletion: ((Bool) -> Void)?
     @Published var connectionStatus: ConnectionStatus = .disconnected
 
+    static let enabledKey = "websocketEnabled"
+
+    @Published var isEnabled: Bool = UserDefaults.standard.object(forKey: SocketIOManager.enabledKey) as? Bool ?? false {
+        didSet {
+            UserDefaults.standard.set(isEnabled, forKey: SocketIOManager.enabledKey)
+            if !isEnabled { disconnect() }
+        }
+    }
+
     private init() {}
-    
+
+    func disconnect() {
+        socket?.removeAllHandlers()
+        socket?.disconnect()
+        manager?.disconnect()
+        socket = nil
+        manager = nil
+        connectionCompletion = nil
+        DispatchQueue.main.async { self.connectionStatus = .disconnected }
+    }
+
     func connect(url: URL, completion: @escaping (Bool) -> Void) {
+        guard isEnabled else {
+            completion(false)
+            return
+        }
+
         print("connect status: \(String(describing: socket?.status))")
         
         // if already connected, dont connect
@@ -72,10 +96,15 @@ class SocketIOManager: ObservableObject {
     }
     
     func sendMessage(msgType: String, message: String) {
+        guard isEnabled else { return }
         socket?.emit(msgType, message)
     }
     
     func sendMessageWithAck(msgType: String, message: String, completion: @escaping () -> Void) {
+        guard isEnabled else {
+            completion()
+            return
+        }
         socket?.emitWithAck(msgType, message).timingOut(after: 10) { data in
             completion()
         }

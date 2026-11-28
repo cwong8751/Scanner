@@ -9,9 +9,28 @@ import SwiftUI
 
 @main
 struct ScannerApp: App {
+    @State private var selectedTab = 0
+
+    init() {
+        // Build thumbnails for existing photos now, so the photo grid doesn't have to on first open
+        ThumbnailLoader.shared.generateMissingThumbnails()
+    }
+
     var body: some Scene {
         WindowGroup {
-            ContentView(serverModel: ServerModel())
+            TabView(selection: $selectedTab) {
+                ContentView(serverModel: ServerModel(), isActive: selectedTab == 0)
+                    .tag(0)
+                    .tabItem {
+                        Label("Take a Picture", systemImage: "camera")
+                    }
+                // FileView (the photo grid) is kept but hidden from the tab bar for now
+                ModifyView { selectedTab = 0 }
+                    .tag(2)
+                    .tabItem {
+                        Label("Modify", systemImage: "pencil")
+                    }
+            }
         }
     }
 }

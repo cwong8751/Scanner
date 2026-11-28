@@ -6,120 +6,319 @@
 //
 
 import SwiftUI
-import CodeScanner
-import AlertToast
+import AVFoundation
+
+// A message shown in a native alert, optionally running something once it is dismissed
+struct AppAlert: Identifiable {
+    let id = UUID()
+    let message: String
+    var onDismiss: (() -> Void)?
+}
 
 struct ContentView: View {
+    // The barcode passed to the photo screen, taken from the text box when "Take Photo" is pressed
     @State var bc: String = ""
+    @State private var textInput: String = ""
     @State var scanSuccess: Bool = false
-    @State var stopScanner: Bool = false
 
     @ObservedObject var serverModel: ServerModel
+    // false while another tab is showing, so the camera is switched off
+    var isActive: Bool = true
     @ObservedObject var socketManager = SocketIOManager.shared
+    @StateObject private var speech = SpeechManager()
+    @FocusState private var textFocused: Bool
+    @State private var mode: InputMode = .text
+    // The image shown for a barcode that already has a photo
+    @State private var existingImage: UIImage?
+    @State private var showCamera = false
+    // Set while the photo sheet closes so the camera can reopen for the same barcode
+    @State private var retaking = false
+    @State private var capturedImage: UIImage?
+    // The most recent code the camera read, shown on the scanner view
+    @State private var scannedCode: String = ""
 
-    @State private var showErrorAlert: Bool = false
-    @State private var showSuccessAlert: Bool = false
-    @State private var errorString: String = ""
-    @State private var successString: String = ""
+    enum InputMode { case text, scan, voice }
+
+    @State private var alert: AppAlert?
+    @State private var showSettings: Bool = false
 
     var body: some View {
         NavigationView {
-            VStack {
-                HStack {
-                    Spacer()
-                    VStack {
-                        HStack(spacing: 8) {
-                            Text("Scanner")
-                                .font(.title)
-                                .fontWeight(.bold)
-                            Circle()
-                                .fill(socketManager.connectionStatus == .connected ? Color.green :
-                                      socketManager.connectionStatus == .connecting ? Color.yellow : Color.red)
-                                .frame(width: 12, height: 12)
-                        }
-                        Text("To connect to the websocket server, scan the qr-code provided by the scanner-server.")
-                            .frame(maxWidth: .infinity, alignment: .center)
-                    }
-
-                    Spacer()
-                }
-                .padding(.top, 15)
-                .padding(.horizontal, 10)
-
-                if #available(iOS 15.0, *) {
-                    TextField("Enter barcode", text: $bc)
-                        .textFieldStyle(.roundedBorder)
-                        .padding()
-                        .onSubmit {
-                            scanSuccess = true
-                        }
-                }
-
-                if !stopScanner {
-                    CodeScannerView(codeTypes: [.code128, .qr], scanMode: .oncePerCode, showViewfinder: true) { response in
-                        switch response {
-                        case .success(let result):
-                            print("Found code: \(result.string)")
-
-                            if result.type == .qr && isSocketIOURL(result.string) {
-                                serverModel.serverUrl = result.string
-                                print(serverModel.serverUrl)
-                                
-                                DispatchQueue.main.async {
-                                    if let url = URL(string: serverModel.serverUrl) {
-                                        SocketIOManager.shared.connect(url: url) { isConnected in
-                                            if isConnected {
-                                                successString = String(localized: "Connection successful")
-                                                showSuccessAlert = true
-                                                SocketIOManager.shared.sendMessage(msgType: "message", message: "Hello from " + UIDevice.current.name)
-                                            } else {
-                                                errorString = String(localized: "Connection failed")
-                                                showErrorAlert = true
-                                            }
-                                        }
-                                    } else {
-                                        print("Invalid URL")
-                                    }
-                                }
-                            }
-                            else if result.type == .code128 || result.type == .qr {
-                                scanSuccess = true
-                                stopScanner = true
-                                bc = result.string
-                            }
-                            else{
-                                // do nothing
-                            }
-
-                        case .failure(let error):
-                            print(error.localizedDescription)
-                        }
-                    }
-                    .edgesIgnoringSafeArea(.bottom)
-                }
-
-                HStack {
-                    Text(bc)
-                        .font(.system(size: 30))
-                }
-                .padding()
+            // The "Scanner" header (with the connection dot and settings button) is hidden for now;
+            // add `header` back at the top of this stack to show it again
+            VStack(spacing: 12) {
+                scannerView
+                textEntryRow
+                modeButtons
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .navigationBarHidden(true)
+            .sheet(isPresented: $showSettings) {
+                SettingsView()
             }
             .sheet(isPresented: $scanSuccess) {
-                AnalysisView(barcode: bc)
+                AnalysisView(barcode: bc, image: existingImage ?? UIImage(), onRetake: retakeImage)
                     .onDisappear {
-                        bc = ""
-                        stopScanner = false
+                        if retaking { retaking = false } else { finishEntry() }
                     }
             }
-            .toast(isPresenting: $showErrorAlert, duration: 2.0) {
-                AlertToast(displayMode: .alert, type: .error(Color.red), title: errorString)
+            .sheet(isPresented: $showCamera) {
+                PhotoCaptureView(showImagePicker: $showCamera, image: $capturedImage)
+                    .ignoresSafeArea(.all)
             }
-            .toast(isPresenting: $showSuccessAlert, duration: 2.0) {
-                AlertToast(displayMode: .alert, type: .systemImage("checkmark", Color.green), title: successString)
+            .onChange(of: capturedImage) { image in
+                guard let image = image else { return }
+                capturedImage = nil
+                PhotoStore.save(image, barcode: bc) { saved in
+                    // The camera sheet is still closing; presenting right away would be dropped
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        if saved {
+                            alert = AppAlert(message: String(localized: "Photo saved successfully"))
+                            finishEntry()
+                        } else {
+                            alert = AppAlert(message: String(localized: "Could not save photo"))
+                        }
+                    }
+                }
             }
-            .padding(.top, 10)
+            .alert(item: $alert) { item in
+                Alert(title: Text(verbatim: item.message), dismissButton: .default(Text("OK")))
+            }
         }
         .navigationViewStyle(StackNavigationViewStyle())
+        .onAppear { setMode(.text) }
+        .onChange(of: textFocused) { focused in
+            // Tapping the text box means the user wants to type
+            if focused && mode != .text { setMode(.text) }
+        }
+        .onChange(of: speech.transcript) { transcript in
+            // Show what is heard as it is recognised
+            if mode == .voice { textInput = transcript.filter { !$0.isWhitespace } }
+        }
+        .onChange(of: speech.isListening) { listening in
+            // Voice entry finished (or stopped): go back to editing the text
+            if !listening && mode == .voice { setMode(.text) }
+        }
+        .onChange(of: speech.state) { state in
+            if case .unavailable = state, mode == .voice { setMode(.text) }
+        }
+    }
+
+    // MARK: - Sections
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Text("Scanner")
+                .font(.title)
+                .fontWeight(.bold)
+            Circle()
+                .fill(!socketManager.isEnabled ? Color.gray :
+                      socketManager.connectionStatus == .connected ? Color.green :
+                      socketManager.connectionStatus == .connecting ? Color.yellow : Color.red)
+                .frame(width: 12, height: 12)
+            Spacer()
+            Button {
+                showSettings = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.title2)
+                    .padding(8)
+            }
+            .accessibilityLabel(Text("Settings"))
+        }
+        .padding(.top, 8)
+    }
+
+    private var scannerView: some View {
+        Group {
+            if isActive && !scanSuccess {
+                CameraScannerView(scanning: mode == .scan) { type, string in
+                    handleScan(type: type, string: string)
+                }
+                .overlay(
+                    // Viewfinder
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color.white.opacity(mode == .scan ? 0.9 : 0.4), lineWidth: 3)
+                        .frame(width: 180, height: 180)
+                        .allowsHitTesting(false)
+                )
+                .overlay(alignment: .bottom) {
+                    if !scannedCode.isEmpty {
+                        Text(verbatim: scannedCode)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Color.black.opacity(0.6))
+                            .cornerRadius(8)
+                            .padding(.bottom, 8)
+                            .allowsHitTesting(false)
+                    }
+                }
+            } else {
+                Color.black.opacity(0.1)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .cornerRadius(12)
+    }
+
+    private var textEntryRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                TextField("Enter barcode", text: $textInput)
+                    .font(.subheadline)
+                    .textFieldStyle(.roundedBorder)
+                    .focused($textFocused)
+                    .submitLabel(.done)
+                    .onSubmit(takePhoto)
+                    .toolbar {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            Spacer()
+                            Button("Done") { textFocused = false }
+                        }
+                    }
+                Button(action: takePhoto) {
+                    Text("Submit")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            if case .unavailable(let message) = speech.state {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundColor(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var modeButtons: some View {
+        HStack(spacing: 8) {
+            modeButton("Text", systemImage: "keyboard", target: .text)
+            modeButton("Scan", systemImage: "barcode.viewfinder", target: .scan)
+            modeButton(speech.isListening ? "Stop" : "Voice",
+                       systemImage: speech.isListening ? "stop.circle.fill" : "mic.fill",
+                       target: .voice)
+        }
+        // Keeps the labelled buttons on one line at larger text sizes
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    // Grey until chosen, blue while it is the active input mode
+    private func modeButton(_ title: LocalizedStringKey, systemImage: String, target: InputMode) -> some View {
+        Button {
+            setMode(mode == target && target != .text ? .text : target)
+        } label: {
+            buttonLabel(title, systemImage: systemImage, active: mode == target, color: .blue)
+        }
+    }
+
+    private func buttonLabel(_ title: LocalizedStringKey, systemImage: String, active: Bool, color: Color) -> some View {
+        VStack(spacing: 3) {
+            Image(systemName: systemImage)
+                .font(.subheadline)
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .foregroundColor(active ? .white : .secondary)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(active ? color : Color(.systemGray5))
+        .cornerRadius(10)
+    }
+
+    // MARK: - Actions
+
+    // Switches what feeds the text box: typing, the camera, or speech
+    private func setMode(_ newMode: InputMode) {
+        if newMode != .voice && speech.isListening { speech.stop() }
+        mode = newMode
+        switch newMode {
+        case .text:
+            textFocused = true
+        case .scan:
+            scannedCode = ""
+            textFocused = false
+        case .voice:
+            textFocused = false
+            speech.start()
+        }
+    }
+
+    private func applyBarcode(_ value: String) {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        textInput = trimmed
+    }
+
+    private func takePhoto() {
+        textFocused = false
+        if speech.isListening { speech.stop() }
+        // The text box is the barcode
+        let trimmed = textInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            alert = AppAlert(message: String(localized: "Enter or scan a barcode first"))
+            return
+        }
+        bc = trimmed
+        // A barcode with a saved photo shows it; otherwise go straight to the camera
+        if let url = PhotoStore.existingImageURL(for: trimmed),
+           let image = ImageDecoder.downsampled(at: url, maxPixel: 2000) {
+            existingImage = image
+            scanSuccess = true
+        } else {
+            showCamera = true
+        }
+    }
+
+    private func retakeImage() {
+        retaking = true
+        scanSuccess = false
+        // The photo sheet is still closing; presenting the camera right away would be dropped
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showCamera = true }
+    }
+
+    // Back to a clean text entry once a barcode has been dealt with
+    private func finishEntry() {
+        bc = ""
+        textInput = ""
+        scannedCode = ""
+        existingImage = nil
+        speech.transcript = ""
+        setMode(.text)
+    }
+
+    private func handleScan(type: AVMetadataObject.ObjectType, string: String) {
+        print("Found code: \(string)")
+
+        if type == .qr && isSocketIOURL(string) {
+            guard socketManager.isEnabled else { return }
+            serverModel.serverUrl = string
+
+            DispatchQueue.main.async {
+                if let url = URL(string: serverModel.serverUrl) {
+                    SocketIOManager.shared.connect(url: url) { isConnected in
+                        if isConnected {
+                            alert = AppAlert(message: String(localized: "Connection successful"))
+                            SocketIOManager.shared.sendMessage(msgType: "message", message: "Hello from " + UIDevice.current.name)
+                        } else {
+                            alert = AppAlert(message: String(localized: "Connection failed"))
+                        }
+                    }
+                } else {
+                    print("Invalid URL")
+                }
+            }
+        } else {
+            applyBarcode(string)
+            scannedCode = string
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
     }
 
     func isSocketIOURL(_ urlString: String) -> Bool {
@@ -127,6 +326,40 @@ struct ContentView: View {
         let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive)
         let range = NSRange(location: 0, length: urlString.utf16.count)
         return regex?.firstMatch(in: urlString, options: [], range: range) != nil
+    }
+}
+
+extension View {
+    // Dragging the page down closes the keyboard (iOS 16+; older versions use the Done button / tap)
+    @ViewBuilder func dismissKeyboardOnScroll() -> some View {
+        if #available(iOS 16.0, *) {
+            self.scrollDismissesKeyboard(.interactively)
+        } else {
+            self
+        }
+    }
+}
+
+struct SettingsView: View {
+    @ObservedObject var socketManager = SocketIOManager.shared
+    @Environment(\.presentationMode) var presentationMode
+
+    var body: some View {
+        NavigationView {
+            Form {
+                Section(footer: Text("Enable connection to websocket allows scanner to send scanner barcode and images to a computer.")) {
+                    Toggle("Enable connection to websocket", isOn: $socketManager.isEnabled)
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") { presentationMode.wrappedValue.dismiss() }
+                }
+            }
+        }
+        .navigationViewStyle(StackNavigationViewStyle())
     }
 }
 
