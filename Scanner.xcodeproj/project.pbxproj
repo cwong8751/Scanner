@@ -20,6 +20,7 @@
 		C37031B82C2BABB100BA6F60 /* SocketIOManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37031B72C2BABB100BA6F60 /* SocketIOManager.swift */; };
 		C37031C12C2BAB9B00BA6F60 /* FileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37031C02C2BAB9B00BA6F60 /* FileView.swift */; };
 		C37031C32C2BAB9B00BA6F60 /* SpeechManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37031C22C2BAB9B00BA6F60 /* SpeechManager.swift */; };
+		B7C0DE022F00A00100ABCDEF /* BarcodeTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE012F00A00100ABCDEF /* BarcodeTextField.swift */; };
 		C37031C52C2BAB9B00BA6F60 /* CameraScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37031C42C2BAB9B00BA6F60 /* CameraScannerView.swift */; };
 		C37031D12C2BAB9B00BA6F60 /* ModifyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37031D02C2BAB9B00BA6F60 /* ModifyView.swift */; };
 		C3E7F76527E09D1200F6B649 /* PhotoCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3E7F76427E09D1200F6B649 /* PhotoCaptureView.swift */; };
@@ -41,6 +42,7 @@
 		C37031B72C2BABB100BA6F60 /* SocketIOManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocketIOManager.swift; sourceTree = "<group>"; };
 		C37031C02C2BAB9B00BA6F60 /* FileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileView.swift; sourceTree = "<group>"; };
 		C37031C22C2BAB9B00BA6F60 /* SpeechManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechManager.swift; sourceTree = "<group>"; };
+		B7C0DE012F00A00100ABCDEF /* BarcodeTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeTextField.swift; sourceTree = "<group>"; };
 		C37031C42C2BAB9B00BA6F60 /* CameraScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraScannerView.swift; sourceTree = "<group>"; };
 		C37031D02C2BAB9B00BA6F60 /* ModifyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModifyView.swift; sourceTree = "<group>"; };
 		C3E7F76427E09D1200F6B649 /* PhotoCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoCaptureView.swift; sourceTree = "<group>"; };
@@ -90,6 +92,7 @@
 				C37031C02C2BAB9B00BA6F60 /* FileView.swift */,
 				C37031D02C2BAB9B00BA6F60 /* ModifyView.swift */,
 				C37031C22C2BAB9B00BA6F60 /* SpeechManager.swift */,
+				B7C0DE012F00A00100ABCDEF /* BarcodeTextField.swift */,
 				C37031C42C2BAB9B00BA6F60 /* CameraScannerView.swift */,
 				C37031B72C2BABB100BA6F60 /* SocketIOManager.swift */,
 				AA000001000000000000AA00 /* Localizable.xcstrings */,
@@ -190,6 +193,7 @@
 				C37031C12C2BAB9B00BA6F60 /* FileView.swift in Sources */,
 				C37031D12C2BAB9B00BA6F60 /* ModifyView.swift in Sources */,
 				C37031C32C2BAB9B00BA6F60 /* SpeechManager.swift in Sources */,
+				B7C0DE022F00A00100ABCDEF /* BarcodeTextField.swift in Sources */,
 				C37031C52C2BAB9B00BA6F60 /* CameraScannerView.swift in Sources */,
 				C3033E0D27DF4F7B0079D013 /* ContentView.swift in Sources */,
 				C3033E1D27DF688A0079D013 /* AnalysisView.swift in Sources */,
@@ -338,7 +342,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wqis.Scanner;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -367,7 +371,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wqis.Scanner;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

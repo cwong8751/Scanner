@@ -7,6 +7,7 @@
 
 import SwiftUI
 import AVFoundation
+import AlertToast
 
 // A message shown in a native alert, optionally running something once it is dismissed
 struct AppAlert: Identifiable {
@@ -26,7 +27,8 @@ struct ContentView: View {
     var isActive: Bool = true
     @ObservedObject var socketManager = SocketIOManager.shared
     @StateObject private var speech = SpeechManager()
-    @FocusState private var textFocused: Bool
+    // Keyboard while typing; a blinking cursor without the keyboard while scanning or listening
+    @State private var fieldFocus: BarcodeTextField.Focus = .none
     @State private var mode: InputMode = .text
     // The image shown for a barcode that already has a photo
     @State private var existingImage: UIImage?
@@ -40,6 +42,8 @@ struct ContentView: View {
     enum InputMode { case text, scan, voice }
 
     @State private var alert: AppAlert?
+    // Self-dismissing toast shown after a photo is saved
+    @State private var showSavedToast = false
     @State private var showSettings: Bool = false
 
     var body: some View {
@@ -63,9 +67,11 @@ struct ContentView: View {
                         if retaking { retaking = false } else { finishEntry() }
                     }
             }
-            .sheet(isPresented: $showCamera) {
+            // The camera takes over the whole screen rather than sliding up as a sheet
+            .fullScreenCover(isPresented: $showCamera) {
                 PhotoCaptureView(showImagePicker: $showCamera, image: $capturedImage)
                     .ignoresSafeArea(.all)
+                    .background(Color.black.ignoresSafeArea())
             }
             .onChange(of: capturedImage) { image in
                 guard let image = image else { return }
@@ -74,7 +80,7 @@ struct ContentView: View {
                     // The camera sheet is still closing; presenting right away would be dropped
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                         if saved {
-                            alert = AppAlert(message: String(localized: "Photo saved successfully"))
+                            showSavedToast = true
                             finishEntry()
                         } else {
                             alert = AppAlert(message: String(localized: "Could not save photo"))
@@ -85,12 +91,17 @@ struct ContentView: View {
             .alert(item: $alert) { item in
                 Alert(title: Text(verbatim: item.message), dismissButton: .default(Text("OK")))
             }
+            .toast(isPresenting: $showSavedToast, duration: 1.5) {
+                AlertToast(displayMode: .alert, type: .complete(.green),
+                           title: String(localized: "Photo saved successfully"))
+            }
         }
         .navigationViewStyle(StackNavigationViewStyle())
-        .onAppear { setMode(.text) }
-        .onChange(of: textFocused) { focused in
+        // Start in text mode without raising the keyboard; only the "Text" button does that
+        .onAppear { setMode(.text, focus: false) }
+        .onChange(of: fieldFocus) { focus in
             // Tapping the text box means the user wants to type
-            if focused && mode != .text { setMode(.text) }
+            if focus == .keyboard && mode != .text { setMode(.text, focus: true) }
         }
         .onChange(of: speech.transcript) { transcript in
             // Show what is heard as it is recognised
@@ -98,10 +109,10 @@ struct ContentView: View {
         }
         .onChange(of: speech.isListening) { listening in
             // Voice entry finished (or stopped): go back to editing the text
-            if !listening && mode == .voice { setMode(.text) }
+            if !listening && mode == .voice { setMode(.text, focus: false) }
         }
         .onChange(of: speech.state) { state in
-            if case .unavailable = state, mode == .voice { setMode(.text) }
+            if case .unavailable = state, mode == .voice { setMode(.text, focus: false) }
         }
     }
 
@@ -162,24 +173,17 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .cornerRadius(12)
+        .clipped()
     }
 
     private var textEntryRow: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                TextField("Enter barcode", text: $textInput)
-                    .font(.subheadline)
-                    .textFieldStyle(.roundedBorder)
-                    .focused($textFocused)
-                    .submitLabel(.done)
-                    .onSubmit(takePhoto)
-                    .toolbar {
-                        ToolbarItemGroup(placement: .keyboard) {
-                            Spacer()
-                            Button("Done") { textFocused = false }
-                        }
-                    }
+                BarcodeTextField(placeholder: String(localized: "Enter barcode"),
+                                 text: $textInput,
+                                 focus: $fieldFocus,
+                                 onSubmit: takePhoto)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button(action: takePhoto) {
                     Text("Submit")
                         .font(.subheadline.weight(.semibold))
@@ -210,7 +214,13 @@ struct ContentView: View {
     // Grey until chosen, blue while it is the active input mode
     private func modeButton(_ title: LocalizedStringKey, systemImage: String, target: InputMode) -> some View {
         Button {
-            setMode(mode == target && target != .text ? .text : target)
+            // Pressing an active Scan/Voice button again turns it off without raising the keyboard;
+            // only pressing "Text" itself brings the keyboard up
+            if mode == target && target != .text {
+                setMode(.text, focus: false)
+            } else {
+                setMode(target, focus: target == .text)
+            }
         } label: {
             buttonLabel(title, systemImage: systemImage, active: mode == target, color: .blue)
         }
@@ -234,18 +244,20 @@ struct ContentView: View {
 
     // MARK: - Actions
 
-    // Switches what feeds the text box: typing, the camera, or speech
-    private func setMode(_ newMode: InputMode) {
+    // Switches what feeds the text box: typing, the camera, or speech.
+    // `focus` raises the keyboard when switching to text mode. Scan and voice show a blinking
+    // cursor in the text box (no keyboard) to show where the result goes.
+    private func setMode(_ newMode: InputMode, focus: Bool) {
         if newMode != .voice && speech.isListening { speech.stop() }
         mode = newMode
         switch newMode {
         case .text:
-            textFocused = true
+            fieldFocus = focus ? .keyboard : .none
         case .scan:
             scannedCode = ""
-            textFocused = false
+            fieldFocus = .cursor
         case .voice:
-            textFocused = false
+            fieldFocus = .cursor
             speech.start()
         }
     }
@@ -257,7 +269,7 @@ struct ContentView: View {
     }
 
     private func takePhoto() {
-        textFocused = false
+        fieldFocus = .none
         if speech.isListening { speech.stop() }
         // The text box is the barcode
         let trimmed = textInput.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -290,7 +302,7 @@ struct ContentView: View {
         scannedCode = ""
         existingImage = nil
         speech.transcript = ""
-        setMode(.text)
+        setMode(.text, focus: false)
     }
 
     private func handleScan(type: AVMetadataObject.ObjectType, string: String) {

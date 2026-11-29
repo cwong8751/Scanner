@@ -136,6 +136,23 @@
         }
       }
     },
+    "Choose a photo from" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a photo from"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择照片来源"
+          }
+        }
+      }
+    },
     "Choose a photo to rename" : {
       "localizations" : {
         "en" : {
@@ -182,6 +199,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接成功"
+          }
+        }
+      }
+    },
+    "Could not load photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load photo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载照片"
           }
         }
       }
@@ -321,6 +354,40 @@
         }
       }
     },
+    "Files" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件"
+          }
+        }
+      }
+    },
+    "From Photo Album" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Photo Album"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自相册"
+          }
+        }
+      }
+    },
     "Heard" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -367,6 +434,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在为所有照片建立索引"
+          }
+        }
+      }
+    },
+    "Loading photo…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading photo…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载照片…"
           }
         }
       }
@@ -487,6 +571,23 @@
         }
       }
     },
+    "Photo Album" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo Album"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相册"
+          }
+        }
+      }
+    },
     "Photo saved successfully" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -572,6 +673,23 @@
         }
       }
     },
+    "Renamed. This photo was taken before watermarks could be updated, so its watermark still shows the old name." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renamed. This photo was taken before watermarks could be updated, so its watermark still shows the old name."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已重命名。此照片拍摄于支持更新水印之前，因此水印仍显示旧名称。"
+          }
+        }
+      }
+    },
     "Retake Image" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -589,6 +707,40 @@
         }
       }
     },
+    "Save failed" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save failed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存失败"
+          }
+        }
+      }
+    },
+    "Saved to the Scanner folder" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved to the Scanner folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存到 Scanner 文件夹"
+          }
+        }
+      }
+    },
     "Scan" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -601,7 +753,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "扫描"
+            "value" : "扫码"
           }
         }
       }
@@ -802,7 +954,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字"
+            "value" : "字符"
           }
         }
       }

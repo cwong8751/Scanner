@@ -12,6 +12,8 @@ struct ScannerApp: App {
     @State private var selectedTab = 0
 
     init() {
+        // Older photos were saved as .jpeg; switch them to .jpg before anything lists them
+        PhotoStore.migrateJPEGExtension()
         // Build thumbnails for existing photos now, so the photo grid doesn't have to on first open
         ThumbnailLoader.shared.generateMissingThumbnails()
     }
