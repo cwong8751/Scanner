@@ -144,7 +144,11 @@ private struct RenameSheet: View {
     @State private var newName = ""
     @State private var finished = false
     @State private var alert: AppAlert?
-    @FocusState private var focused: Bool
+    // Keyboard while typing; a blinking cursor without the keyboard while listening
+    @State private var fieldFocus: BarcodeTextField.Focus = .none
+    @State private var mode: InputMode = .text
+    @StateObject private var speech = SpeechManager()
+    @State private var showScanner = false
     // Whether the keyboard was showing when Submit was pressed
     @State private var keyboardWasUp = false
     // The file once it has been renamed or saved
@@ -162,17 +166,6 @@ private struct RenameSheet: View {
 
     // The file currently shown: the result once done, otherwise the picked file (nil for an album photo)
     private var shownURL: URL? { resultURL ?? fileURL }
-
-    // Name the box starts with: the file's full name, or the album photo's name as a .jpg
-    private var initialName: String {
-        switch photo.source {
-        case .file(let url):
-            return url.lastPathComponent
-        case .album(_, let suggestedName):
-            guard let name = suggestedName, !name.isEmpty else { return "" }
-            return (name as NSString).deletingPathExtension + ".jpg"
-        }
-    }
 
     // Added when the typed name has no image extension
     private var defaultExtension: String {
@@ -209,17 +202,11 @@ private struct RenameSheet: View {
                         .frame(maxWidth: .infinity)
                 }
                 HStack(spacing: 8) {
-                    TextField("New name", text: $newName)
-                        .textFieldStyle(.roundedBorder)
-                        .focused($focused)
-                        .submitLabel(.done)
-                        .onSubmit(submit)
-                        .toolbar {
-                            ToolbarItemGroup(placement: .keyboard) {
-                                Spacer()
-                                Button("Done") { focused = false }
-                            }
-                        }
+                    BarcodeTextField(placeholder: String(localized: "New name"),
+                                     text: $newName,
+                                     focus: $fieldFocus,
+                                     onSubmit: submit)
+                        .fixedSize(horizontal: false, vertical: true)
                     Button(action: submit) {
                         ZStack {
                             // Keeps the button's width while the spinner shows
@@ -230,16 +217,24 @@ private struct RenameSheet: View {
                     .buttonStyle(.borderedProminent)
                 }
                 .disabled(finished || working)
+                if case .unavailable(let message) = speech.state {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundColor(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                modeButtons
+                    .disabled(finished || working)
                 Spacer(minLength: 0)
             }
             .padding()
-            // Start with the full current file name, extension included, ready to edit
+            // The name box starts empty; the current name is shown above it
             .onAppear {
-                if newName.isEmpty { newName = initialName }
                 if preview == nil { loadPreview() }
             }
             .contentShape(Rectangle())
-            .onTapGesture { focused = false }
+            .onTapGesture { if mode == .text { fieldFocus = .none } }
             .navigationTitle(Text("Modify"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -249,10 +244,74 @@ private struct RenameSheet: View {
             }
         }
         .navigationViewStyle(StackNavigationViewStyle())
+        // The scanner closes itself once it reads a code; the user can also cancel or swipe it away
+        .sheet(isPresented: $showScanner, onDismiss: {
+            if mode == .scan { setMode(.text, focus: false) }
+        }) {
+            NameScannerSheet { code in newName = code }
+        }
+        .onChange(of: fieldFocus) { focus in
+            // Tapping the text box means the user wants to type
+            if focus == .keyboard && mode != .text { setMode(.text, focus: true) }
+        }
+        .onChange(of: speech.transcript) { transcript in
+            // Show what is heard as it is recognised (no spaces, as on the home page)
+            if mode == .voice { newName = transcript.filter { !$0.isWhitespace } }
+        }
+        .onChange(of: speech.isListening) { listening in
+            // Voice entry finished (or stopped): go back to editing the text
+            if !listening && mode == .voice { setMode(.text, focus: false) }
+        }
+        .onChange(of: speech.state) { state in
+            if case .unavailable = state, mode == .voice { setMode(.text, focus: false) }
+        }
+        .onDisappear { speech.stop() }
         .alert(alert?.message ?? "",
                isPresented: Binding(get: { alert != nil }, set: { if !$0 { alert = nil } }),
                presenting: alert) { item in
             Button("OK", role: .cancel) { item.onDismiss?() }
+        }
+    }
+
+    // Text / Scan / Voice, as on the home page. Scan opens the scanner in its own sheet.
+    private var modeButtons: some View {
+        HStack(spacing: 8) {
+            modeButton("Text", systemImage: "keyboard", target: .text)
+            modeButton("Scan", systemImage: "barcode.viewfinder", target: .scan)
+            modeButton(speech.isListening ? "Stop" : "Voice",
+                       systemImage: speech.isListening ? "stop.circle.fill" : "mic.fill",
+                       target: .voice)
+        }
+        // Keeps the labelled buttons on one line at larger text sizes
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    private func modeButton(_ title: LocalizedStringKey, systemImage: String, target: InputMode) -> some View {
+        Button {
+            // Pressing an active Voice button again stops listening without raising the keyboard
+            if mode == target && target != .text {
+                setMode(.text, focus: false)
+            } else {
+                setMode(target, focus: target == .text)
+            }
+        } label: {
+            ModeButtonLabel(title: title, systemImage: systemImage, active: mode == target)
+        }
+    }
+
+    // `focus` raises the keyboard when switching to text mode
+    private func setMode(_ newMode: InputMode, focus: Bool) {
+        if newMode != .voice && speech.isListening { speech.stop() }
+        mode = newMode
+        switch newMode {
+        case .text:
+            fieldFocus = focus ? .keyboard : .none
+        case .scan:
+            fieldFocus = .none
+            showScanner = true
+        case .voice:
+            fieldFocus = .cursor
+            speech.start()
         }
     }
 
@@ -288,8 +347,10 @@ private struct RenameSheet: View {
     }
 
     private func submit() {
-        keyboardWasUp = focused
-        focused = false
+        keyboardWasUp = fieldFocus == .keyboard
+        fieldFocus = .none
+        if speech.isListening { speech.stop() }
+        if mode != .text { mode = .text }
         guard !finished, !working else { return }
         // Path separators and colons aren't valid in a single file name
         let name = newName
@@ -350,6 +411,45 @@ private struct RenameSheet: View {
         loadPreview()
         // Return to the camera tab once the success alert is dismissed
         present(AppAlert(message: message, onDismiss: onDone))
+    }
+}
+
+// The barcode scanner in a sheet: the first code read is handed back and the sheet closes.
+// Cancel (or swiping down) closes it without changing anything.
+private struct NameScannerSheet: View {
+    let onScan: (String) -> Void
+
+    @Environment(\.presentationMode) private var presentationMode
+    // A code has been read; later frames are ignored while the sheet closes
+    @State private var scanned = false
+
+    var body: some View {
+        NavigationView {
+            CameraScannerView(scanning: !scanned) { _, string in
+                let code = string.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !scanned, !code.isEmpty else { return }
+                scanned = true
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                onScan(code)
+                presentationMode.wrappedValue.dismiss()
+            }
+            .overlay(
+                // Viewfinder
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.white.opacity(0.9), lineWidth: 3)
+                    .frame(width: 180, height: 180)
+                    .allowsHitTesting(false)
+            )
+            .ignoresSafeArea(edges: .bottom)
+            .navigationTitle(Text("Scan"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") { presentationMode.wrappedValue.dismiss() }
+                }
+            }
+        }
+        .navigationViewStyle(StackNavigationViewStyle())
     }
 }
 

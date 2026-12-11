@@ -742,7 +742,6 @@
       }
     },
     "Scan" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

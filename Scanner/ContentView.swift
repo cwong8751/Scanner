@@ -16,6 +16,33 @@ struct AppAlert: Identifiable {
     var onDismiss: (() -> Void)?
 }
 
+// What feeds the barcode/name box: typing, the camera, or speech
+enum InputMode { case text, scan, voice }
+
+// The look of the Text / Scan / Voice buttons: grey until chosen, coloured while active
+struct ModeButtonLabel: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let active: Bool
+    var color: Color = .blue
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Image(systemName: systemImage)
+                .font(.subheadline)
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .foregroundColor(active ? .white : .secondary)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(active ? color : Color(.systemGray5))
+        .cornerRadius(10)
+    }
+}
+
 struct ContentView: View {
     // The barcode passed to the photo screen, taken from the text box when "Take Photo" is pressed
     @State var bc: String = ""
@@ -38,8 +65,6 @@ struct ContentView: View {
     @State private var capturedImage: UIImage?
     // The most recent code the camera read, shown on the scanner view
     @State private var scannedCode: String = ""
-
-    enum InputMode { case text, scan, voice }
 
     @State private var alert: AppAlert?
     // Self-dismissing toast shown after a photo is saved
@@ -222,24 +247,8 @@ struct ContentView: View {
                 setMode(target, focus: target == .text)
             }
         } label: {
-            buttonLabel(title, systemImage: systemImage, active: mode == target, color: .blue)
+            ModeButtonLabel(title: title, systemImage: systemImage, active: mode == target)
         }
-    }
-
-    private func buttonLabel(_ title: LocalizedStringKey, systemImage: String, active: Bool, color: Color) -> some View {
-        VStack(spacing: 3) {
-            Image(systemName: systemImage)
-                .font(.subheadline)
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .foregroundColor(active ? .white : .secondary)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
-        .background(active ? color : Color(.systemGray5))
-        .cornerRadius(10)
     }
 
     // MARK: - Actions
