@@ -76,6 +76,12 @@ struct ContentView: View {
             // The "Scanner" header (with the connection dot and settings button) is hidden for now;
             // add `header` back at the top of this stack to show it again
             VStack(spacing: 12) {
+                Text(verbatim: DeviceID.current)
+                    .font(.caption)
+                    .foregroundColor(.gray)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .textSelection(.enabled)
                 scannerView
                 textEntryRow
                 modeButtons
@@ -101,12 +107,16 @@ struct ContentView: View {
             .onChange(of: capturedImage) { image in
                 guard let image = image else { return }
                 capturedImage = nil
-                PhotoStore.save(image, barcode: bc) { saved in
+                PhotoStore.save(image, barcode: bc) { saved, upload in
                     // The camera sheet is still closing; presenting right away would be dropped
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                         if saved {
-                            showSavedToast = true
                             finishEntry()
+                            if let message = uploadAlertMessage(for: upload) {
+                                alert = AppAlert(message: message)
+                            } else {
+                                showSavedToast = true
+                            }
                         } else {
                             alert = AppAlert(message: String(localized: "Could not save photo"))
                         }
@@ -294,6 +304,26 @@ struct ContentView: View {
             scanSuccess = true
         } else {
             showCamera = true
+        }
+    }
+
+    // An alert for a server reply the user should know about; nil when the plain "saved" toast is enough
+    private func uploadAlertMessage(for upload: ImageUploadResult) -> String? {
+        switch upload {
+        case .notSent, .notConnected:
+            // Saved on the phone only; the connection dot shows the websocket state
+            return nil
+        case .stored(_, let duplicate, let warnings):
+            var lines: [String] = []
+            if duplicate { lines.append(String(localized: "This image was already uploaded.")) }
+            lines.append(contentsOf: warnings)
+            return lines.isEmpty ? nil : lines.joined(separator: "\n")
+        case .rejected(let error):
+            return String(localized: "Server rejected the image: \(error)")
+        case .timedOut:
+            return String(localized: "Photo saved, but the server did not respond.")
+        case .invalidResponse:
+            return String(localized: "Photo saved, but the server's reply was not understood.")
         }
     }
 

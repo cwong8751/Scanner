@@ -16,6 +16,8 @@ struct ScannerApp: App {
         PhotoStore.migrateJPEGExtension()
         // Build thumbnails for existing photos now, so the photo grid doesn't have to on first open
         ThumbnailLoader.shared.generateMissingThumbnails()
+        // Make this device's permanent upload id on first launch
+        _ = DeviceID.current
     }
 
     var body: some Scene {

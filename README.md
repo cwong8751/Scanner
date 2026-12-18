@@ -16,3 +16,6 @@ For the server, see instructions [here](https://github.com/cwong8751/scanner-ser
 
 ## Demo 
 ![Demo gif](scanner_demo.gif)
+
+## License
+All rights reserved. 

@@ -135,17 +135,21 @@ enum PhotoStore {
     }
 
     // Saves the photo as <barcode>.jpg (plus its unmarked copy) and, when the websocket is enabled,
-    // sends it to the computer. `completion` runs on the main thread with whether the photo was
-    // saved, once any sending has finished.
-    static func save(_ photo: UIImage, barcode: String, completion: @escaping (Bool) -> Void) {
+    // sends it to the computer as one "image" event. `completion` runs on the main thread with
+    // whether the photo was saved and how the server answered, once any sending has finished.
+    static func save(_ photo: UIImage, barcode: String,
+                     completion: @escaping (_ saved: Bool, _ upload: ImageUploadResult) -> Void) {
+        let createdAt = Date()
         // Drawing and encoding a full-size photo takes a moment; keep it off the main thread
         DispatchQueue.global(qos: .userInitiated).async {
-            let finish: (Bool) -> Void = { saved in DispatchQueue.main.async { completion(saved) } }
+            let finish: (Bool, ImageUploadResult) -> Void = { saved, upload in
+                DispatchQueue.main.async { completion(saved, upload) }
+            }
             let path = documentsURL.appendingPathComponent(barcode + ".jpg")
             // A retake overwrites the photo it replaces
             guard let image = writeNewPhoto(photo, to: path, replacing: true) else {
                 print("save image error")
-                finish(false)
+                finish(false, .notSent)
                 return
             }
             // A retake replaces the old photo, which may have a different extension. A name that
@@ -157,14 +161,12 @@ enum PhotoStore {
             }
 
             guard SocketIOManager.shared.isEnabled, let sendData = image.jpegData(compressionQuality: 0.5) else {
-                finish(true)
+                finish(true, .notSent)
                 return
             }
-            let encodedImage = sendData.base64EncodedString()
             DispatchQueue.main.async {
-                SocketIOManager.shared.sendMessage(msgType: "barcode", message: barcode)
-                SocketIOManager.shared.sendMessageWithAck(msgType: "image", message: encodedImage) {
-                    finish(true)
+                SocketIOManager.shared.sendImage(barcode: barcode, imageData: sendData, createdAt: createdAt) { upload in
+                    finish(true, upload)
                 }
             }
         }
